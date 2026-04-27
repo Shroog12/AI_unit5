@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الوحدة الخامسة — خوارزميات التحسين واتخاذ القرار</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0f1e3d;
+    --navy-mid: #1a2e55;
+    --gold: #e8a020;
+    --gold-light: #f5c96a;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --teal-dark: #085041;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --purple-dark: #26215C;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --blue-dark: #042C53;
+    --coral: #D85A30;
+    --green: #639922;
+    --bg: #f5f3ee;
+    --card-bg: #ffffff;
+    --text: #1a1a2e;
+    --text-muted: #6b7280;
+    --border: rgba(0,0,0,0.08);
+    --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 40px rgba(0,0,0,0.14);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    direction: rtl;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: var(--navy);
+    background-image: radial-gradient(circle at 20% 50%, rgba(232,160,32,0.15) 0%, transparent 60%),
+                      radial-gradient(circle at 80% 20%, rgba(83,74,183,0.2) 0%, transparent 50%);
+    padding: 3rem 2rem 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px,
+      transparent 1px, transparent 60px
+    ), repeating-linear-gradient(
+      0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px,
+      transparent 1px, transparent 60px
+    );
+  }
+  .hero-unit-label {
+    display: inline-block;
+    background: rgba(232,160,32,0.2);
+    border: 1px solid rgba(232,160,32,0.4);
+    color: var(--gold-light);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 16px;
+    border-radius: 999px;
+    margin-bottom: 1rem;
+    letter-spacing: 0.5px;
+  }
+  .hero h1 {
+    font-size: clamp(26px, 5vw, 40px);
+    font-weight: 900;
+    color: #fff;
+    line-height: 1.3;
+    margin-bottom: 1rem;
+    position: relative;
+  }
+  .hero h1 span { color: var(--gold); }
+  .hero-idea {
+    max-width: 600px;
+    margin: 0 auto 1.5rem;
+    font-size: 15px;
+    color: rgba(255,255,255,0.7);
+    line-height: 1.8;
+    position: relative;
+  }
+  .hero-chips {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    position: relative;
+  }
+  .hero-chip {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.85);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  /* ── NAV TABS ── */
+  .nav-tabs {
+    display: flex;
+    gap: 0;
+    background: var(--navy-mid);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    flex: 1;
+    min-width: 140px;
+    padding: 14px 20px;
+    text-align: center;
+    cursor: pointer;
+    font-family: 'Cairo', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.55);
+    border: none;
+    background: transparent;
+    border-bottom: 3px solid transparent;
+    transition: all 0.25s;
+  }
+  .nav-tab:hover { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.05); }
+  .nav-tab.active { color: var(--gold); border-bottom-color: var(--gold); background: rgba(232,160,32,0.07); }
+
+  /* ── MAIN LAYOUT ── */
+  .main { max-width: 1000px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* ── LESSON PANEL ── */
+  .lesson-panel { display: none; animation: slideIn 0.35s ease; }
+  .lesson-panel.active { display: block; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .lesson-intro {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .lesson-icon-big {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+  .icon-teal { background: var(--teal-light); }
+  .icon-purple { background: var(--purple-light); }
+  .icon-blue { background: var(--blue-light); }
+  .lesson-intro-text h2 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+  .lesson-intro-text p { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+  .col-teal { color: var(--teal-dark); }
+  .col-purple { color: var(--purple-dark); }
+  .col-blue { color: var(--blue-dark); }
+
+  /* ── ALGO CARDS ── */
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+  }
+  .algos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 1.5rem; }
+  .algo-card {
+    background: var(--card-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .algo-card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 4px;
+    height: 100%;
+    border-radius: 0 14px 14px 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .algo-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+  .algo-card.sel-teal { border-color: var(--teal); background: #f0faf7; }
+  .algo-card.sel-teal::after { background: var(--teal); opacity: 1; }
+  .algo-card.sel-purple { border-color: var(--purple); background: #f5f5ff; }
+  .algo-card.sel-purple::after { background: var(--purple); opacity: 1; }
+  .algo-card.sel-blue { border-color: var(--blue); background: #f0f6fe; }
+  .algo-card.sel-blue::after { background: var(--blue); opacity: 1; }
+  .algo-card-icon { font-size: 22px; margin-bottom: 8px; }
+  .algo-card-name { font-size: 15px; font-weight: 800; margin-bottom: 2px; }
+  .algo-card-en { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+  .star-badge { display: inline-flex; align-items: center; gap: 4px; background: #FEF3C7; color: #92400E; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
+  /* ── DETAIL BOX ── */
+  .detail-box {
+    background: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    min-height: 120px;
+    transition: all 0.3s;
+  }
+  .detail-placeholder { text-align: center; color: var(--text-muted); padding: 2rem; font-size: 15px; }
+  .detail-placeholder::before { content: '👆'; display: block; font-size: 32px; margin-bottom: 8px; }
+  .detail-header { display: flex; align-items: center; gap: 12px; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+  .detail-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-teal { background: var(--teal); }
+  .dot-purple { background: var(--purple); }
+  .dot-blue { background: var(--blue); }
+  .detail-header h3 { font-size: 17px; font-weight: 800; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 1.25rem; }
+  .info-cell {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 0.875rem 1rem;
+  }
+  .info-cell-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 4px; }
+  .info-cell-val { font-size: 13px; color: var(--text); line-height: 1.6; }
+  .steps-section-title { font-size: 13px; font-weight: 700; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .steps-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .step-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .step-num-pill {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: white;
+    flex-shrink: 0;
+  }
+  .num-teal { background: var(--teal); }
+  .num-purple { background: var(--purple); }
+  .num-blue { background: var(--blue); }
+  .example-row { background: #FFF8E8; border: 1px solid #F5C96A; border-radius: 10px; padding: 10px 14px; font-size: 13px; }
+  .example-row strong { color: #92400E; margin-left: 6px; }
+
+  /* ── COMPARE TABLE ── */
+  .compare-section { margin-bottom: 1.5rem; }
+  .compare-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; background: var(--card-bg); font-size: 13px; }
+  th { background: var(--navy); color: rgba(255,255,255,0.85); padding: 11px 16px; text-align: right; font-weight: 700; font-size: 13px; }
+  th:first-child { border-radius: 14px 0 0 0; }
+  th:last-child { border-radius: 0 14px 0 0; }
+  td { padding: 11px 16px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: top; line-height: 1.6; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+  .td-name { font-weight: 800; font-size: 14px; }
+
+  /* ── SUMMARY BAR ── */
+  .summary-bar {
+    background: var(--navy);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-top: 2rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+  .summary-item { text-align: center; }
+  .summary-item .s-label { font-size: 11px; color: rgba(255,255,255,0.5); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .summary-item .s-lesson { font-size: 13px; color: rgba(255,255,255,0.7); margin-bottom: 4px; }
+  .summary-item .s-algos { font-size: 14px; font-weight: 700; }
+  .s-teal { color: #5DCAA5; }
+  .s-purple { color: #AFA9EC; }
+  .s-blue { color: #85B7EB; }
+
+  /* ── FOOTER ── */
+  footer { text-align: center; padding: 2rem; color: var(--text-muted); font-size: 13px; }
+
+  @media (max-width: 600px) {
+    .info-grid { grid-template-columns: 1fr; }
+    .steps-row { flex-direction: column; }
+    .step-pill { border-radius: 10px; }
+    .hero { padding: 2rem 1rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-unit-label">الوحدة الخامسة</div>
+  <h1>خوارزميات <span>التحسين</span> واتخاذ القرار</h1>
+  <p class="hero-idea">خوارزميات تساعدنا على اختيار أفضل حل من بين عدة حلول<br>أفضل وقت — أفضل توزيع — أفضل مسار</p>
+  <div class="hero-chips">
+    <span class="hero-chip">🎯 تخصيص الموارد</span>
+    <span class="hero-chip">📅 جدولة الموارد</span>
+    <span class="hero-chip">🗺️ تحسين المسار</span>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="switchTab(1)">الدرس 1 — تخصيص الموارد</button>
+  <button class="nav-tab" onclick="switchTab(2)">الدرس 2 — جدولة الموارد</button>
+  <button class="nav-tab" onclick="switchTab(3)">الدرس 3 — تحسين المسار</button>
+</div>
+
+<div class="main">
+
+  <!-- ══ LESSON 1 ══ -->
+  <div class="lesson-panel active" id="panel-1">
+    <div class="lesson-intro">
+      <div class="lesson-icon-big icon-teal">🎯</div>
+      <div class="lesson-intro-text">
+        <h2 class="col-teal">الدرس الأول — تخصيص الموارد</h2>
+        <p>توزيع الموارد المحدودة (أجهزة — وقت — أموال — أشخاص) بأفضل شكل لتحقيق أعلى كفاءة أو أقل تكلفة</p>
+      </div>
+    </div>
+
+    <p class="section-title">الخوارزميات</p>
+    <div class="algos-grid">
+      <div class="algo-card" id="ac-greedy" onclick="select1('greedy')">
+        <div class="algo-card-icon">⭐</div>
+        <div class="algo-card-name">الخوارزمية الجشعة</div>
+        <div class="algo-card-en">Greedy Algorithm</div>
+        <span class="star-badge">⭐ خوارزمية مهمة</span>
+      </div>
+    </div>
+
+    <div class="detail-box" id="detail-1">
+      <div class="detail-placeholder">اضغط على الخوارزمية لعرض تفاصيلها</div>
+    </div>
+  </div>
+
+  <!-- ══ LESSON 2 ══ -->
+  <div class="lesson-panel" id="panel-2">
+    <div class="lesson-intro">
+      <div class="lesson-icon-big icon-purple">📅</div>
+      <div class="lesson-intro-text">
+        <h2 class="col-purple">الدرس الثاني — جدولة الموارد</h2>
+        <p>تنظيم المهام والأنشطة حسب الوقت بحيث لا تتعارض مع بعضها ونستغل الوقت بأفضل شكل</p>
+      </div>
+    </div>
+
+    <p class="section-title">الخوارزميات</p>
+    <div class="algos-grid">
+      <div class="algo-card" id="ac-fcfs" onclick="select2('fcfs')">
+        <div class="algo-card-icon">📋</div>
+        <div class="algo-card-name">الأول يأتي أولًا</div>
+        <div class="algo-card-en">FCFS</div>
+        <span class="star-badge" style="background:#EDE9FE;color:#4C1D95;">خوارزمية 1</span>
+      </div>
+      <div class="algo-card" id="ac-sjf" onclick="select2('sjf')">
+        <div class="algo-card-icon">⚡</div>
+        <div class="algo-card-name">أقصر مهمة أولًا</div>
+        <div class="algo-card-en">SJF</div>
+        <span class="star-badge" style="background:#EDE9FE;color:#4C1D95;">خوارزمية 2</span>
+      </div>
+      <div class="algo-card" id="ac-interval" onclick="select2('interval')">
+        <div class="algo-card-icon">🗓️</div>
+        <div class="algo-card-name">جدولة الفترات</div>
+        <div class="algo-card-en">Interval Scheduling</div>
+        <span class="star-badge" style="background:#EDE9FE;color:#4C1D95;">خوارزمية 3</span>
+      </div>
+    </div>
+
+    <div class="detail-box" id="detail-2">
+      <div class="detail-placeholder">اضغط على خوارزمية لعرض تفاصيلها</div>
+    </div>
+
+    <div class="compare-section">
+      <p class="section-title">مقارنة بين الخوارزميات</p>
+      <div class="compare-table-wrap">
+        <table>
+          <tr>
+            <th>الخوارزمية</th><th>الفكرة</th><th>المميزات</th><th>العيوب</th><th>الأفضل في</th>
+          </tr>
+          <tr>
+            <td class="td-name" style="color:var(--purple);">FCFS</td>
+            <td>حسب الترتيب</td>
+            <td>بسيطة وسهلة</td>
+            <td>قد تسبب وقت انتظار طويل</td>
+            <td>الأنظمة البسيطة</td>
+          </tr>
+          <tr>
+            <td class="td-name" style="color:var(--purple);">SJF</td>
+            <td>أقصر مهمة أولًا</td>
+            <td>تقلل متوسط الانتظار</td>
+            <td>صعب معرفة طول المهمة مسبقًا</td>
+            <td>تقليل الوقت الكلي</td>
+          </tr>
+          <tr>
+            <td class="td-name" style="color:var(--purple);">Interval Scheduling</td>
+            <td>اختيار مهام بدون تعارض</td>
+            <td>يزيد عدد المهام المنفذة</td>
+            <td>لا يصلح إذا كانت المهام كلها متداخلة</td>
+            <td>الجداول والحصص</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ LESSON 3 ══ -->
+  <div class="lesson-panel" id="panel-3">
+    <div class="lesson-intro">
+      <div class="lesson-icon-big icon-blue">🗺️</div>
+      <div class="lesson-intro-text">
+        <h2 class="col-blue">الدرس الثالث — تحسين المسار</h2>
+        <p>إيجاد أفضل طريق من نقطة إلى أخرى — أقصر مسافة، أقل وقت، أقل تكلفة</p>
+      </div>
+    </div>
+
+    <p class="section-title">الخوارزميات</p>
+    <div class="algos-grid">
+      <div class="algo-card" id="ac-dijkstra" onclick="select3('dijkstra')">
+        <div class="algo-card-icon">🔵</div>
+        <div class="algo-card-name">خوارزمية دايكسترا</div>
+        <div class="algo-card-en">Dijkstra Algorithm</div>
+        <span class="star-badge" style="background:#DBEAFE;color:#1e3a8a;">خوارزمية 1</span>
+      </div>
+      <div class="algo-card" id="ac-astar" onclick="select3('astar')">
+        <div class="algo-card-icon">⭐</div>
+        <div class="algo-card-name">خوارزمية A*</div>
+        <div class="algo-card-en">A* (A-Star) Algorithm</div>
+        <span class="star-badge">⭐ خوارزمية مهمة</span>
+      </div>
+    </div>
+
+    <div class="detail-box" id="detail-3">
+      <div class="detail-placeholder">اضغط على خوارزمية لعرض تفاصيلها</div>
+    </div>
+
+    <div class="compare-section">
+      <p class="section-title">مقارنة بين الخوارزميتين</p>
+      <div class="compare-table-wrap">
+        <table>
+          <tr><th>الخوارزمية</th><th>الفكرة</th><th>الدقة</th><th>الميزة</th></tr>
+          <tr>
+            <td class="td-name" style="color:var(--blue);">Dijkstra</td>
+            <td>بحث جميع الاحتمالات</td>
+            <td>عالية</td>
+            <td>بسيطة وتضمن أفضل مسار دائمًا</td>
+          </tr>
+          <tr>
+            <td class="td-name" style="color:var(--blue);">A*</td>
+            <td>بحث موجه بدالة Heuristic</td>
+            <td>عالية</td>
+            <td>أكثر ذكاءً وأقل عقدًا من زيارتها</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SUMMARY BAR ══ -->
+  <div class="summary-bar">
+    <div class="summary-item">
+      <div class="s-label">الدرس 1</div>
+      <div class="s-lesson">تخصيص الموارد</div>
+      <div class="s-algos s-teal">الخوارزمية الجشعة</div>
+    </div>
+    <div class="summary-item">
+      <div class="s-label">الدرس 2</div>
+      <div class="s-lesson">جدولة الموارد</div>
+      <div class="s-algos s-purple">FCFS — SJF — Interval</div>
+    </div>
+    <div class="summary-item">
+      <div class="s-label">الدرس 3</div>
+      <div class="s-lesson">تحسين المسار</div>
+      <div class="s-algos s-blue">Dijkstra — A*</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>الوحدة الخامسة — خوارزميات التحسين واتخاذ القرار</footer>
+
+<script>
+const data = {
+  greedy: {
+    name: 'الخوارزمية الجشعة (Greedy Algorithm)', color: 'teal',
+    idea: 'تختار أفضل خيار محلي في كل خطوة مباشرة دون الرجوع إلى تعديل القرارات السابقة',
+    pros: 'سريعة — بسيطة — لا تحتاج ذاكرة كبيرة',
+    cons: 'لا تعطي الحل الأمثل دائمًا — تعتمد على الاختيارات المحلية — قد تتأثر بترتيب البيانات',
+    steps: ['اختيار أفضل خيار محلي (Best Choice)', 'تحديث الموارد المتبقية (Update Resources)', 'إضافة للحل (Add to Solution)', 'التكرار حتى تنتهي الموارد أو يتحقق الهدف'],
+    examples: 'توزيع أجهزة الحاسب على الطالبات — اختيار أكبر قيمة في كل مرة مثل: اختيار أعلى ربح، أقل تكلفة'
+  },
+  fcfs: {
+    name: 'الأول يأتي أولًا (FCFS)', color: 'purple',
+    idea: 'تنفذ المهام حسب ترتيب وصولها بدون أي أولوية — من وصل أولًا ينفذ أولًا',
+    pros: 'بسيطة جدًا وسهلة التطبيق — لا تحتاج إلى معلومات مسبقة',
+    cons: 'قد تسبب وقت انتظار طويل إذا كانت المهام الأولى كبيرة',
+    steps: ['استقبال المهام حسب وقت الوصول', 'تنفيذها بالترتيب واحدة تلو الأخرى حتى تنتهي'],
+    examples: 'طابور الانتظار في المستشفى — طابور الطباعة'
+  },
+  sjf: {
+    name: 'أقصر مهمة أولًا (SJF)', color: 'purple',
+    idea: 'تنفذ المهمة الأقصر وقتًا أولًا لتقليل متوسط وقت الانتظار الكلي',
+    pros: 'تقلل متوسط وقت الانتظار بشكل كبير — أكثر كفاءة من FCFS',
+    cons: 'صعب معرفة وقت المهمة مسبقًا — قد تتأخر المهام الطويلة جدًا',
+    steps: ['رتب المهام حسب وقت التنفيذ من الأقصر للأطول', 'نفذ الأقصر أولًا', 'كرر حتى تنتهي جميع المهام'],
+    examples: 'جدولة العمليات في أنظمة التشغيل'
+  },
+  interval: {
+    name: 'جدولة الفترات (Interval Scheduling)', color: 'purple',
+    idea: 'اختيار أكبر عدد ممكن من المهام التي لا تتعارض مع بعضها',
+    pros: 'يزيد من عدد المهام المنجزة دون تعارض — يستغل الوقت بشكل أمثل',
+    cons: 'لا يصلح إذا كانت جميع المهام متداخلة',
+    steps: ['رتب المهام حسب وقت الانتهاء (Sort by End Time)', 'قارن أوقات البداية والنهاية (Check Overlap)', 'اختر المهمة المناسبة (Select Task)', 'حدث الجدول (Update Schedule)', 'كرر حتى تنتهي جميع المهام (Repeat)'],
+    examples: 'جدول حصص مدرسية — ترتيب المشاريع والأعمال — حجز غرف أو مواعيد بدون تعارض'
+  },
+  dijkstra: {
+    name: 'خوارزمية دايكسترا (Dijkstra Algorithm)', color: 'blue',
+    idea: 'تجد أقصر مسار من نقطة إلى جميع النقاط الأخرى باستخدام الأوزان (المسافات)',
+    pros: 'بسيطة وتضمن أفضل مسار دائمًا — دقة عالية',
+    cons: 'تفحص جميع الاحتمالات — قد تكون بطيئة في الشبكات الكبيرة',
+    steps: ['تحديد نقطة البداية وتعيين مسافتها (=0)', 'تعيين المسافات (∞) لجميع العقد الأخرى', 'اختيار أقرب عقدة غير مزورة', 'تحديث المسافات للجيران', 'التكرار حتى الوصول للهدف'],
+    examples: 'Google Maps — توصيل الطلبات والشحن'
+  },
+  astar: {
+    name: 'خوارزمية A* (A-Star Algorithm)', color: 'blue',
+    idea: 'تستخدم دالة تقدير عبقرية (Heuristic h) مع خوارزمية دايكسترا — أذكى وأسرع في البحث. التكلفة الكلية: f = g + h',
+    pros: 'أكثر ذكاءً وأقل عقدًا من زيارتها — أسرع للوصول للهدف',
+    cons: 'تحتاج دالة Heuristic جيدة — أعقد في التطبيق من دايكسترا',
+    steps: ['نفس خطوات دايكسترا +', 'حساب دالة التقدير العبقري (Heuristic h)', 'حساب التكلفة الكلية: f = g + h', 'تحديث المسافة ذات أقل تكلفة كلية f', 'التكرار حتى الوصول للهدف'],
+    examples: 'ألعاب الفيديو والروبوتات — ملاحة ذكية وأسرع'
+  }
+};
+
+function renderDetail(boxId, key) {
+  const d = data[key];
+  const c = d.color;
+  const numClass = 'num-' + c;
+  const dotClass = 'dot-' + c;
+  const steps = d.steps.map((s, i) => `
+    <div class="step-pill">
+      <span class="step-num-pill ${numClass}">${i + 1}</span>
+      <span>${s}</span>
+    </div>
+  `).join('');
+
+  document.getElementById(boxId).innerHTML = `
+    <div class="detail-header">
+      <span class="detail-dot ${dotClass}"></span>
+      <h3>${d.name}</h3>
+    </div>
+    <div class="info-grid">
+      <div class="info-cell">
+        <div class="info-cell-label">💡 الفكرة</div>
+        <div class="info-cell-val">${d.idea}</div>
+      </div>
+      <div class="info-cell">
+        <div class="info-cell-label">✅ المميزات</div>
+        <div class="info-cell-val">${d.pros}</div>
+      </div>
+      <div class="info-cell">
+        <div class="info-cell-label">⚠️ العيوب</div>
+        <div class="info-cell-val">${d.cons}</div>
+      </div>
+      <div class="info-cell">
+        <div class="info-cell-label">📌 أمثلة الاستخدام</div>
+        <div class="info-cell-val">${d.examples}</div>
+      </div>
+    </div>
+    <div class="steps-section-title">أهم الخطوات (الدوال)</div>
+    <div class="steps-row">${steps}</div>
+  `;
+}
+
+function clearCards(prefix, keys) {
+  keys.forEach(k => {
+    const el = document.getElementById('ac-' + k);
+    if (el) el.className = 'algo-card';
+  });
+}
+
+function select1(key) {
+  clearCards('ac', ['greedy']);
+  document.getElementById('ac-' + key).classList.add('sel-' + data[key].color);
+  renderDetail('detail-1', key);
+}
+function select2(key) {
+  clearCards('ac', ['fcfs', 'sjf', 'interval']);
+  document.getElementById('ac-' + key).classList.add('sel-' + data[key].color);
+  renderDetail('detail-2', key);
+}
+function select3(key) {
+  clearCards('ac', ['dijkstra', 'astar']);
+  document.getElementById('ac-' + key).classList.add('sel-' + data[key].color);
+  renderDetail('detail-3', key);
+}
+
+function switchTab(n) {
+  document.querySelectorAll('.lesson-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + n).classList.add('active');
+  document.querySelectorAll('.nav-tab')[n - 1].classList.add('active');
+}
+</script>
+</body>
+</html>
